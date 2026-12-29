@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: db-per-service-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: commerce_demo
+    ports:
+      - "5440:5432"
+    volumes:
+      - ./db/migrations/001-role-isolation.sql:/docker-entrypoint-initdb.d/001-role-isolation.sql:ro
+      - ./db/migrations/002-service-tables.sql:/docker-entrypoint-initdb.d/002-service-tables.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d commerce_demo"]
+      interval: 2s
+      timeout: 3s
+      retries: 20

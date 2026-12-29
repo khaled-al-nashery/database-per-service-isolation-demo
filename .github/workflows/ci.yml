@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: commerce_demo
+        ports:
+          - 5440:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d commerce_demo"
+          --health-interval=2s
+          --health-timeout=3s
+          --health-retries=20
+
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5440"
+      PGDATABASE: commerce_demo
+      PGADMIN_USER: postgres
+      PGADMIN_PASSWORD: postgres
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Apply role isolation and table migrations
+        run: |
+          PGPASSWORD=postgres psql -h 127.0.0.1 -p 5440 -U postgres -d commerce_demo -v ON_ERROR_STOP=1 -f db/migrations/001-role-isolation.sql
+          PGPASSWORD=postgres psql -h 127.0.0.1 -p 5440 -U postgres -d commerce_demo -v ON_ERROR_STOP=1 -f db/migrations/002-service-tables.sql
+
+      - name: Run PostgreSQL catalog ownership audit
+        run: npm run audit:grants
+
+      - name: Run integration tests
+        run: npm test
+
+      - name: Run database-per-service demo
+        run: npm run demo

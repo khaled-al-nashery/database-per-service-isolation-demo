@@ -1,0 +1,24 @@
+{
+  "name": "database-per-service-isolation-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reproducible PostgreSQL 16 database-per-service role isolation, system catalog audit, and API composition vs. CQRS read model lab.",
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "audit:grants": "node src/audit-grants.ts",
+    "demo": "node src/demo.ts",
+    "test": "node --test test/isolation.test.ts test/cross-service-reads.test.ts"
+  },
+  "dependencies": {
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/pg": "^8.11.14",
+    "typescript": "^5.8.3"
+  }
+}
